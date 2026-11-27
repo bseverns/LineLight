@@ -1,37 +1,9 @@
-# Firmware shop manual
+# AVR firmware baseline (software-verified only)
 
-This folder houses the PlatformIO project that turns spectral energy into lamp brightness. The comments in `src/main.cpp`
-are intentionally long-form so you know the thinking behind every line. Target hardware is the SparkFun **Pro Mini 5 V/16 MHz**
-flashed through a SparkFun FTDI Basic (5 V).
+From repository root, install PlatformIO Core 6.2.0, then run `bash firmware/tests/run.sh`. This builds the 5 V / 16 MHz ATmega328P Pro Mini target, reports linker SRAM/flash, and compiles the **same pinned arduinoFFT 1.6.2 source and `src/dsp.h`** into a host synthetic-signal test. The PlatformIO Atmel AVR platform is pinned to 5.1.0. No device, audio input, or lamp is exercised by this command. Flash deliberately, only after electrical inspection, with `pio run -d firmware -t upload` and a verified 5 V FTDI adapter.
 
-## Build + flash
-```sh
-pio run
-pio run -t upload
-pio device monitor
-```
-- Hook up the FTDI Basic: DTR→RESET, TXO→RXI, RXI→TXO, VCC→VCC (5 V), CTS→GND.
-- `pio run -t upload` toggles DTR to reset the Pro Mini—no extra button mashing required if the header is wired right.
+The 128-sample frame has nominal 104 µs sample spacing (about 9.615 kHz, ~75 Hz bins). ADC prescaler 64 is configured to fit conversion into a slot; actual timing, jitter, FFT execution latency, source impedance, and PWM ripple need scope/bench tests. A0 is sensed relative to the nominal 512-count bias; A1/A2 set inclusive bin edges 1..63; D9 is phase-correct ~31.37 kHz PWM. There is no serial runtime dependency.
 
-## Module map
-```mermaid
-flowchart TD
-    sampler["Sampler<br/>spin-wait loop"] --> fft["FFT core" ]
-    fft --> band["Band picker"]
-    band --> agc["AGC + EMA"]
-    agc --> gamma["Gamma mapper"]
-    gamma --> pwm["31 kHz PWM" ]
-```
+Each frame subtracts its measured DC mean before the Hann-windowed FFT, so modest midpoint drift does not make silent input glow; this does not excuse an unsafe or unstable analog bias. Magnitudes are divided by the window's coherent gain and a 512-count full-scale peak. Selected-bin power is averaged, then square-rooted. A time-based attack/release envelope (80/180 ms) and squared light curve follow. There is **no AGC**: fixed gain retains differences between quiet and loud sources instead of driving silence/noise to full output. This is a design baseline, not calibrated photometry. The initial 512-count subtraction assumes a stable VCC/2 bias; verify it electrically. The firmware cannot protect or supply the audio-through path.
 
-- **Sampler** holds timing steady without ISRs so the analog porch can be debugged in isolation.
-- **FFT core** uses `arduinoFFT` with a Hann window you can audit in ROM. 128-point frames stay inside the Pro Mini's
-  2 KB SRAM while still giving ~75 Hz bin spacing at 9.6 kHz sampling.
-- **Band picker** translates the panel knobs into bin ranges with guard rails.
-- **AGC + EMA** does the vibe-polishing—no hard clipping, no drama.
-- **Gamma mapper** makes LED brightness feel linear to human eyes.
-- **31 kHz PWM** keeps the MOSFET and lamp silent.
-
-## Production notes
-- Release build flags (`-Os`, LTO, section GC) are set in `platformio.ini` so shipping firmware runs cool.
-- Serial logs throttle to 1 Hz so the FTDI stream stays readable during validation.
-- If you move to an ISR sampler later, keep the function boundaries—they make it trivial to unit-test on a desktop build.
+The pinned `arduinoFFT` release exposes the legacy non-template API used here and emits upstream deprecation warnings. It is GPL-3.0 licensed; resolve distribution obligations before a production release. The local build measures static SRAM only, not worst-case stack or dynamic headroom.

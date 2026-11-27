@@ -1,7 +1,3 @@
-# Manufacturing notes
+# Manufacturing hold
 
-- Keep analog porch as a small, shield‑friendly PCB. Separate high‑di/dt LED currents.
-- Star ground at power entry; one‑point bond between analog and power returns.
-- Offer two SKUs: **Unbalanced** (default) and **Isolated** (adds transformer).
-- Panel: two pots, lamp output, IN/OUT jacks, 12 V barrel, tiny status LED.
-- Include a paper quick‑start and a QR linking to docs.
+No board or enclosure release is authorized from the current unwired KiCad drawing or candidate BOM. First complete the passive independent stereo-through paths and power-off-safe sensing branch, exact Pro Mini and supply pin nets, ERC, electrical bench gate and physical qualification in [stage readiness](STAGE_READINESS.md). Keep the default lamp load low voltage. Separate LED current returns from sensitive measurement nodes based on measured grounding behavior; do not assert that a named “star ground” alone prevents hum. A transformer/balanced variant, extra status LED or second SKU requires its own measured need and revised design.

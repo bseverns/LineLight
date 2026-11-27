@@ -1,7 +1,7 @@
 qty,designator,description,example_part,notes
 1,U1,SparkFun Pro Mini 5V/16MHz,SparkFun Pro Mini 5V,Needs external FTDI for programming
 1,U2,Dual RRIO op‑amp,MCP6002,Audio buffer and bias amp
-2,J1/J2,TRS audio jacks,Neutrik/Rean,,IN/OUT
+2,J1/J2,TRS audio jacks,Neutrik/Rean,IN/OUT candidate; passive stereo continuity not yet drawn
 1,Q1,Logic‑level N‑MOSFET,AO3400/IRLZ44N,LED lamp driver
 1,MOD1,Buck 12V→5V,MP1584 module,≥1A
 1,LED1,12V LED lamp/COB/strip,Generic,1–10W range
